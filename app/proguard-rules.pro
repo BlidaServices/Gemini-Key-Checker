@@ -1,0 +1,2 @@
+-keep class com.example.geminikeychecker.** { *; }
+-dontwarn org.slf4j.impl.StaticLoggerBinder
