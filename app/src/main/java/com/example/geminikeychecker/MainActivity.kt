@@ -111,22 +111,25 @@ fun MainScreen() {
                         Button(
                             onClick = {
                                 val key = apiKey.trim()
-                                if (key.isEmpty()) { modelsStatus = "Enter API key first"; return@Button }
-                                loadingModels = true
-                                modelsStatus = "Fetching models..."
-                                scope.launch {
-                                    val res = fetchModels(key)
-                                    loadingModels = false
-                                    if (res.first.isNotEmpty()) {
-                                        models = res.first
-                                        saveModels(models)
-                                        if (selectedModel !in models) {
-                                            selectedModel = models.first()
-                                            prefs.edit().putString("selected_model", selectedModel).apply()
+                                if (key.isEmpty()) {
+                                    modelsStatus = "Enter API key first"
+                                } else {
+                                    loadingModels = true
+                                    modelsStatus = "Fetching models..."
+                                    scope.launch {
+                                        val res = fetchModels(key)
+                                        loadingModels = false
+                                        if (res.first.isNotEmpty()) {
+                                            models = res.first
+                                            saveModels(models)
+                                            if (selectedModel !in models) {
+                                                selectedModel = models.first()
+                                                prefs.edit().putString("selected_model", selectedModel).apply()
+                                            }
+                                            modelsStatus = "${models.size} models loaded"
+                                        } else {
+                                            modelsStatus = res.second
                                         }
-                                        modelsStatus = "${models.size} models loaded"
-                                    } else {
-                                        modelsStatus = res.second
                                     }
                                 }
                             },
@@ -137,22 +140,25 @@ fun MainScreen() {
                         OutlinedButton(
                             onClick = {
                                 val key = apiKey.trim()
-                                if (key.isEmpty()) { modelsStatus = "Enter API key first"; return@Button }
-                                loadingModels = true
-                                modelsStatus = "Refreshing models..."
-                                scope.launch {
-                                    val res = fetchModels(key)
-                                    loadingModels = false
-                                    if (res.first.isNotEmpty()) {
-                                        models = res.first
-                                        saveModels(models)
-                                        if (selectedModel !in models) {
-                                            selectedModel = models.first()
-                                            prefs.edit().putString("selected_model", selectedModel).apply()
+                                if (key.isEmpty()) {
+                                    modelsStatus = "Enter API key first"
+                                } else {
+                                    loadingModels = true
+                                    modelsStatus = "Refreshing models..."
+                                    scope.launch {
+                                        val res = fetchModels(key)
+                                        loadingModels = false
+                                        if (res.first.isNotEmpty()) {
+                                            models = res.first
+                                            saveModels(models)
+                                            if (selectedModel !in models) {
+                                                selectedModel = models.first()
+                                                prefs.edit().putString("selected_model", selectedModel).apply()
+                                            }
+                                            modelsStatus = "Updated: ${models.size} models"
+                                        } else {
+                                            modelsStatus = res.second
                                         }
-                                        modelsStatus = "Updated: ${models.size} models"
-                                    } else {
-                                        modelsStatus = res.second
                                     }
                                 }
                             },
@@ -200,16 +206,20 @@ fun MainScreen() {
                         onClick = {
                             val key = apiKey.trim()
                             val model = selectedModel.trim()
-                            if (key.isEmpty()) { checkStatus = "Enter API key first"; return@Button }
-                            if (model.isEmpty()) { checkStatus = "Select a model first"; return@Button }
-                            checking = true
-                            checkStatus = "Checking $model ..."
-                            checkResult = null
-                            scope.launch {
-                                val r = checkModel(key, model)
-                                checking = false
-                                checkResult = r
-                                checkStatus = if (r.ok) "OK" else "ERROR ${r.code}"
+                            when {
+                                key.isEmpty() -> checkStatus = "Enter API key first"
+                                model.isEmpty() -> checkStatus = "Select a model first"
+                                else -> {
+                                    checking = true
+                                    checkStatus = "Checking $model ..."
+                                    checkResult = null
+                                    scope.launch {
+                                        val r = checkModel(key, model)
+                                        checking = false
+                                        checkResult = r
+                                        checkStatus = if (r.ok) "OK" else "ERROR ${r.code}"
+                                    }
+                                }
                             }
                         },
                         enabled = !checking,
