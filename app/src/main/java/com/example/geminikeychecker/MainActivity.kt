@@ -267,6 +267,7 @@ suspend fun fetchModels(apiKey: String): Pair<List<String>, String> = withContex
     try {
         val all = mutableListOf<String>()
         var pageToken: String? = null
+        var error: String? = null
         do {
             val tokenPart = if (pageToken.isNullOrBlank()) "" else "&pageToken=${java.net.URLEncoder.encode(pageToken, "UTF-8")}"
             val url = URL("https://generativelanguage.googleapis.com/v1beta/models?key=$apiKey&pageSize=200$tokenPart")
@@ -279,7 +280,8 @@ suspend fun fetchModels(apiKey: String): Pair<List<String>, String> = withContex
             val body = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.readText().orEmpty()
             conn.disconnect()
             if (code !in 200..299) {
-                return@withContext Pair(emptyList(), "Models fetch failed: HTTP $code ${extractMessage(body)}")
+                error = "Models fetch failed: HTTP $code ${extractMessage(body)}"
+                break
             }
             val json = JSONObject(body)
             val arr = json.optJSONArray("models")
@@ -299,8 +301,12 @@ suspend fun fetchModels(apiKey: String): Pair<List<String>, String> = withContex
             }
             pageToken = json.optString("nextPageToken", "")
         } while (!pageToken.isNullOrBlank())
-        val sorted = all.distinct().sorted()
-        if (sorted.isEmpty()) Pair(emptyList(), "No models found") else Pair(sorted, "OK")
+        if (error != null) {
+            Pair(emptyList(), error!!)
+        } else {
+            val sorted = all.distinct().sorted()
+            if (sorted.isEmpty()) Pair(emptyList(), "No models found") else Pair(sorted, "OK")
+        }
     } catch (e: Exception) {
         Pair(emptyList(), "Error: ${e.message ?: e.javaClass.simpleName}")
     }
